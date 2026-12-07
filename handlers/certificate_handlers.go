@@ -46,7 +46,7 @@ func AuthViaCert(w http.ResponseWriter, r *http.Request) {
 			"type":         "service_log",
 			"service_type": serviceType.Name,
 			"host":         vars["host"],
-			"certificate":  r.TLS.PeerCertificates[0].Subject.String(),
+			"certificate":  auth.ExtractEnhancedRDNSequenceToString(r.TLS.PeerCertificates[0]),
 		},
 	).Info("New Certificate request")
 
