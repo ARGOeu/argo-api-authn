@@ -67,6 +67,107 @@ SoPmZKiBeb+2OQ2n7+FI8ftkqxWw6zjh651brAoy/0zqLTRPh+c=
 		"O=COMPANY,POSTALCODE=17121,STREET=7 Street Ave,L=CITY,ST=TN,C=TC,DC=v1+DC=v2", ers3)
 }
 
+func (suite *CertificateTestSuite) TestExtractEnhancedRDNSequenceToStringMultipleCNs() {
+
+	// subject: /DC=ch/DC=cern/OU=Organic Units/OU=Users/CN=osggracc/CN=744982/CN=Robot: OSG GRACC Accounting
+	multiCNCert := `-----BEGIN CERTIFICATE-----
+MIIEHTCCAwWgAwIBAgIUPHYY76QW/vcdcdYBuOVZv5JDUtYwDQYJKoZIhvcNAQEL
+BQAwgZwxEjAQBgoJkiaJk/IsZAEZFgJjaDEUMBIGCgmSJomT8ixkARkWBGNlcm4x
+FjAUBgNVBAsMDU9yZ2FuaWMgVW5pdHMxDjAMBgNVBAsMBVVzZXJzMREwDwYDVQQD
+DAhvc2dncmFjYzEPMA0GA1UEAwwGNzQ0OTgyMSQwIgYDVQQDDBtSb2JvdDogT1NH
+IEdSQUNDIEFjY291bnRpbmcwIBcNMjYxMjA3MTU0NTU1WhgPMjEyNjExMTMxNTQ1
+NTVaMIGcMRIwEAYKCZImiZPyLGQBGRYCY2gxFDASBgoJkiaJk/IsZAEZFgRjZXJu
+MRYwFAYDVQQLDA1PcmdhbmljIFVuaXRzMQ4wDAYDVQQLDAVVc2VyczERMA8GA1UE
+AwwIb3NnZ3JhY2MxDzANBgNVBAMMBjc0NDk4MjEkMCIGA1UEAwwbUm9ib3Q6IE9T
+RyBHUkFDQyBBY2NvdW50aW5nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKC
+AQEAuq4uqe81dbtncK447rj6v8yZpAjLpRi8XKna/8J3mAgymRHwfxV06ua4ndEg
+bDcdqp5/KIhN1KlsRjWeXX5IbyQlBG1fGJ8vccX0YD+gsFk8ROJBABkXCeLAyvfY
+oPOOmbOFgdc6wst4PFVF5B5zERvpK9xgwaEYN3Mx1zSwKuNYlSMtVN53st0w1V3r
+Opc7TMFHfBiLAtqznEwOMbq6awQHz5FdiqvhUs3vP4EO1o7P+DaxDg9OhbWvh8tR
+qaJ4y6BE46xXXmmSxNeUHCCwomUXyiPYxzoM0HeW3D06FJ9MRUsBMieZIMDNSdw/
+uUOu7UN4UPlQrKFgV3QSzjHjKQIDAQABo1MwUTAdBgNVHQ4EFgQUuhY1ra8FCbvL
+1QCaWtQKrqZlVigwHwYDVR0jBBgwFoAUuhY1ra8FCbvL1QCaWtQKrqZlVigwDwYD
+VR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAQEAVlEkLKiWE4TuMqkBPxrO
+3ZyGAl+y5fST2xdSH6dnq8UdPonfkmV0f6wVJXiIiHMtbUP/KvGvhIXOgpYuJCTr
+E0lzzV8QpfUdK6SPCF8+dgaDdoUwCeA7jN1qx8134qq3H19gXdyogixlA2+QAjgw
+/DXtD/T8P6ouFAmWM5wjGEhttDzAkhFQPF8tI2nCAx4OyEmMINlZgGjg2u03BPlI
+bDedudouG/st9Och+SgtNdcHqL4Wx2Mzbvv3bMQwBRNu5K9cqwPBylq/pR64upjs
+tImMiilFEmFRwkvH41GiDamr1TO+0QZ7LY5KaZpnrk3AILI0OQk+/9mR2zmgAfkA
+aw==
+-----END CERTIFICATE-----
+`
+
+	crt := ParseCert(multiCNCert)
+
+	suite.Equal("CN=osggracc+CN=744982+CN=Robot: OSG GRACC Accounting,OU=Organic Units+OU=Users,DC=ch+DC=cern",
+		ExtractEnhancedRDNSequenceToString(crt))
+}
+
+func (suite *CertificateTestSuite) TestExtractEnhancedRDNSequenceToStringMultipleSerialNumbers() {
+
+	// subject: /DC=org/O=Example/OU=Users/CN=alice/CN=bob/serialNumber=111/serialNumber=222
+	multiSNCert := `-----BEGIN CERTIFICATE-----
+MIIDxTCCAq2gAwIBAgIUODsL70Bf5pNVCHusEfIwqFzGRzYwDQYJKoZIhvcNAQEL
+BQAwcTETMBEGCgmSJomT8ixkARkWA29yZzEQMA4GA1UECgwHRXhhbXBsZTEOMAwG
+A1UECwwFVXNlcnMxDjAMBgNVBAMMBWFsaWNlMQwwCgYDVQQDDANib2IxDDAKBgNV
+BAUTAzExMTEMMAoGA1UEBRMDMjIyMCAXDTI2MTIwNzE1NDU1NVoYDzIxMjYxMTEz
+MTU0NTU1WjBxMRMwEQYKCZImiZPyLGQBGRYDb3JnMRAwDgYDVQQKDAdFeGFtcGxl
+MQ4wDAYDVQQLDAVVc2VyczEOMAwGA1UEAwwFYWxpY2UxDDAKBgNVBAMMA2JvYjEM
+MAoGA1UEBRMDMTExMQwwCgYDVQQFEwMyMjIwggEiMA0GCSqGSIb3DQEBAQUAA4IB
+DwAwggEKAoIBAQDH2WmMJbGu6j7clrJRAeW+UJyMhMxdZ3X6bXPGuacfTRLnEWux
+6qkEgpBgzBeY3Uo79OWRI9gtTcns59QU2fdCyoGADovbTv8FFZ7BHso8mxoHQsWA
+AJnlLEJgmb501MAqFq+9/bbC3gUv71YsNkRTPsMLAmZbUS+5e3N9XAKRZQ+YRQ68
+sTrrk7Qto+z85ntd7Xasg5SpcMnHQsG8FkR8jQ209KH8aKj1uqUGjjGeaLh1KFOY
+lyOywUajw7W4b7M/h0Kxt+rWvm1ySPStFaPpjU8jD2x6xBLMcOGQ0R8Iuy16mw5E
+YCsFD+lOY9N1K/rR0I6tJD1fNYMYluS1/nojAgMBAAGjUzBRMB0GA1UdDgQWBBSE
+SyJ+eg9BnB+yMTbdad6iEeCugTAfBgNVHSMEGDAWgBSESyJ+eg9BnB+yMTbdad6i
+EeCugTAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCvm5vDaKZb
+Sr+b95pzBkXjGGVuH1Z+5FyjlHBxCtaqtAZSwgmp5ysjQh0J6BtjbK4R16RAjVVl
+wahFXx0509GOCluAxxKEzl+ltCrWZglkloDzWbRKuM4enHwtYnUvGojss2llWGhz
+DSeX5UphC7JzsaAEj2AnKbFkoDYdGQmGYIo98UlNsVM8+VgqnsIbs6+U2vFnqM8x
+cELQO2Kbp0W3jmbIrmMSNyLkiXk0DNF421lImMfxI8fDJ36f5WkqMW15ibxw/3cA
+t92h1FFop8HDoPUgIvJ/DAaIwUwlZzrQ2PIr0zursWIgX7HNXPE7sWVraw/lex8u
+OZcsGy6K9Gol
+-----END CERTIFICATE-----
+`
+
+	crt := ParseCert(multiSNCert)
+
+	suite.Equal("SERIALNUMBER=111+SERIALNUMBER=222,CN=alice+CN=bob,OU=Users,O=Example,DC=org",
+		ExtractEnhancedRDNSequenceToString(crt))
+}
+
+func (suite *CertificateTestSuite) TestExtractEnhancedRDNSequenceToStringEmptyLastValue() {
+
+	cn := asn1.ObjectIdentifier{2, 5, 4, 3}
+	sn := asn1.ObjectIdentifier{2, 5, 4, 5}
+	ou := asn1.ObjectIdentifier{2, 5, 4, 11}
+	o := asn1.ObjectIdentifier{2, 5, 4, 10}
+
+	certFromRDNs := func(rdns pkix.RDNSequence) *x509.Certificate {
+		var name pkix.Name
+		name.FillFromRDNSequence(&rdns)
+		return &x509.Certificate{Subject: name}
+	}
+
+	// the last CN is empty, so pkix.Name.CommonName is empty and ToRDNSequence emits no CN RDN
+	emptyCN := certFromRDNs(pkix.RDNSequence{
+		{{Type: ou, Value: "Users"}},
+		{{Type: cn, Value: "alice"}},
+		{{Type: cn, Value: ""}},
+	})
+	suite.Equal("CN=alice+CN=,OU=Users", ExtractEnhancedRDNSequenceToString(emptyCN))
+
+	// the last SERIALNUMBER is empty, its values belong before the CN
+	emptySN := certFromRDNs(pkix.RDNSequence{
+		{{Type: o, Value: "Example"}},
+		{{Type: cn, Value: "alice"}},
+		{{Type: sn, Value: "111"}},
+		{{Type: sn, Value: ""}},
+	})
+	suite.Equal("SERIALNUMBER=111+SERIALNUMBER=,CN=alice,O=Example", ExtractEnhancedRDNSequenceToString(emptySN))
+}
+
 func (suite *CertificateTestSuite) TestCertHasExpired() {
 
 	commonCert := `-----BEGIN CERTIFICATE-----
