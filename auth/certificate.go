@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/asn1"
 	"errors"
 	"os"
@@ -114,7 +115,7 @@ func ExtractEnhancedRDNSequenceToString(cert *x509.Certificate) string {
 		sb.WriteString(",")
 	}
 
-	sb.WriteString(cert.Subject.ToRDNSequence().String())
+	sb.WriteString(subjectRDNSequence(cert.Subject).String())
 
 	// check the extra RDNs if the have any registered values
 	// DC RDN is the most generic one so it belongs at the end of the DN string
@@ -125,6 +126,80 @@ func ExtractEnhancedRDNSequenceToString(cert *x509.Certificate) string {
 
 	return sb.String()
 
+}
+
+// singleValuedAttributes are the attribute types that pkix.Name stores as a single string,
+// keeping only the last value when a subject contains more than one of them
+var singleValuedAttributes = []asn1.ObjectIdentifier{
+	{2, 5, 4, 3}, // CN
+	{2, 5, 4, 5}, // SERIALNUMBER
+}
+
+// rdnSequenceOrder is the order in which pkix.Name.ToRDNSequence emits the attribute types it knows
+var rdnSequenceOrder = map[string]int{
+	"2.5.4.6":  0, // C
+	"2.5.4.8":  1, // ST
+	"2.5.4.7":  2, // L
+	"2.5.4.9":  3, // STREET
+	"2.5.4.17": 4, // POSTALCODE
+	"2.5.4.10": 5, // O
+	"2.5.4.11": 6, // OU
+	"2.5.4.3":  7, // CN
+	"2.5.4.5":  8, // SERIALNUMBER
+}
+
+// subjectRDNSequence works like pkix.Name.ToRDNSequence but keeps every value of
+// single-valued attributes (CN, SERIALNUMBER), joining them into one multi-valued RDN
+// e.g. /CN=a/CN=b produces CN=a+CN=b instead of CN=b
+func subjectRDNSequence(name pkix.Name) pkix.RDNSequence {
+
+	seq := name.ToRDNSequence()
+
+	for _, oid := range singleValuedAttributes {
+
+		var values []pkix.AttributeTypeAndValue
+		for _, atv := range name.Names {
+			if atv.Type.Equal(oid) {
+				values = append(values, atv)
+			}
+		}
+
+		if len(values) < 2 {
+			continue
+		}
+
+		seq = replaceOrInsertRDN(seq, oid, values)
+	}
+
+	return seq
+}
+
+// replaceOrInsertRDN replaces the RDN of the given type with values.
+// ToRDNSequence omits CN and SERIALNUMBER when their stored (last) value is empty,
+// in which case values are inserted where ToRDNSequence would have placed that RDN
+func replaceOrInsertRDN(seq pkix.RDNSequence, oid asn1.ObjectIdentifier, values []pkix.AttributeTypeAndValue) pkix.RDNSequence {
+
+	rank := rdnSequenceOrder[oid.String()]
+	pos := 0
+
+	for i, rdn := range seq {
+		if len(rdn) == 0 {
+			continue
+		}
+		if rdn[0].Type.Equal(oid) {
+			seq[i] = values
+			return seq
+		}
+		if r, ok := rdnSequenceOrder[rdn[0].Type.String()]; ok && r < rank {
+			pos = i + 1
+		}
+	}
+
+	seq = append(seq, nil)
+	copy(seq[pos+1:], seq[pos:])
+	seq[pos] = values
+
+	return seq
 }
 
 // FormatRdnToString transforms the values of a given RDN to a printable string
